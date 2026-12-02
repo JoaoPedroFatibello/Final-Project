@@ -1,3 +1,4 @@
+
 import requests
 import discord
 import asyncio
@@ -92,6 +93,11 @@ async def climate_changes(ctx, user_longitude, user_latitude):
             "2031": []
         }
 
+        maximas = {
+            "2030": [],
+            "2031": []
+        }
+
         for data, valor in temperatura_media.items():
 
             ano = data[:4]
@@ -99,28 +105,110 @@ async def climate_changes(ctx, user_longitude, user_latitude):
             if ano in anos and valor != -999:
                 anos[ano].append(valor)
 
-        # Calcula a média anual
+        for data, valor in temperatura_maxima.items():
+
+            ano = data[:4]
+
+            if ano in maximas and valor != -999:
+                maximas[ano].append(valor)
+
+        # Calcula as médias anuais
         media_2030 = sum(anos["2030"]) / len(anos["2030"])
         media_2031 = sum(anos["2031"]) / len(anos["2031"])
 
-        # Calcula a diferença entre os anos
-        diferenca = media_2031 - media_2030
+        maxima_2030 = sum(maximas["2030"]) / len(maximas["2030"])
+        maxima_2031 = sum(maximas["2031"]) / len(maximas["2031"])
 
-        # Monta a mensagem
+        # Calcula as diferenças entre os anos
+        diferenca_media = media_2031 - media_2030
+        diferenca_maxima = maxima_2031 - maxima_2030
+
+        # Monta a mensagem inicial
         mensagem = (
             f"🌡️ **Projeção de mudanças climáticas**\n\n"
             f"📍 Latitude: `{latitude}`\n"
             f"📍 Longitude: `{longitude}`\n"
             f"📊 Cenário: `SSP3-7.0`\n\n"
+
             f"**Temperatura média projetada:**\n"
             f"• 2030: `{media_2030:.2f} °C`\n"
-            f"• 2031: `{media_2031:.2f} °C`\n\n"
-            f"**Diferença entre os anos:**\n"
-            f"`{diferenca:+.2f} °C`\n\n"
+            f"• 2031: `{media_2031:.2f} °C`\n"
+            f"• Diferença: `{diferenca_media:+.2f} °C`\n\n"
+
+            f"**Temperatura máxima projetada:**\n"
+            f"• 2030: `{maxima_2030:.2f} °C`\n"
+            f"• 2031: `{maxima_2031:.2f} °C`\n"
+            f"• Diferença: `{diferenca_maxima:+.2f} °C`\n\n"
+
             f"Dados: NASA POWER"
         )
 
         await ctx.send(mensagem)
+
+        # Lista as duas mudanças analisadas
+        mudancas = [
+            ("Temperatura média", diferenca_media),
+            ("Temperatura máxima", diferenca_maxima)
+        ]
+
+        # Organiza da maior para a menor diferença
+        mudancas.sort(key=lambda x: x[1], reverse=True)
+
+        # Identifica as duas mudanças mais excessivas
+        primeira = mudancas[0]
+        segunda = mudancas[1]
+
+        # Recomendações para a primeira mudança
+        if primeira[0] == "Temperatura média" and primeira[1] > 0:
+
+            await ctx.send(
+                "⚠️ **Principal aumento identificado: Temperatura média**\n\n"
+                "🌳 Como ajudar a prevenir seu aumento:\n"
+                "• Preservar florestas e combater o desmatamento.\n"
+                "• Plantar árvores e recuperar áreas degradadas.\n"
+                "• Priorizar energias renováveis, como solar e eólica.\n"
+                "• Reduzir o consumo de combustíveis fósseis."
+            )
+
+        elif primeira[0] == "Temperatura máxima" and primeira[1] > 0:
+
+            await ctx.send(
+                "⚠️ **Principal aumento identificado: Temperatura máxima**\n\n"
+                "🌳 Como ajudar a prevenir seu aumento:\n"
+                "• Aumentar a arborização das cidades.\n"
+                "• Preservar áreas verdes e florestas.\n"
+                "• Reduzir a emissão de gases do efeito estufa.\n"
+                "• Incentivar o uso de transportes coletivos."
+            )
+
+        # Recomendações para a segunda mudança
+        if segunda[0] == "Temperatura média" and segunda[1] > 0:
+
+            await ctx.send(
+                "🌡️ **Segundo aumento identificado: Temperatura média**\n\n"
+                "🌱 Outras formas de ajudar:\n"
+                "• Economizar energia elétrica.\n"
+                "• Reduzir o desperdício de alimentos.\n"
+                "• Consumir produtos de forma consciente."
+            )
+
+        elif segunda[0] == "Temperatura máxima" and segunda[1] > 0:
+
+            await ctx.send(
+                "🌡️ **Segundo aumento identificado: Temperatura máxima**\n\n"
+                "🌱 Outras formas de ajudar:\n"
+                "• Diminuir a poluição dos veículos.\n"
+                "• Ampliar a quantidade de parques e jardins.\n"
+                "• Incentivar construções mais sustentáveis."
+            )
+
+        # Caso não exista aumento de temperatura
+        if primeira[1] <= 0 and segunda[1] <= 0:
+
+            await ctx.send(
+                "✅ Não foi identificado aumento nas temperaturas "
+                "médias analisadas entre 2030 e 2031."
+            )
 
     except requests.exceptions.RequestException:
         await ctx.send(
